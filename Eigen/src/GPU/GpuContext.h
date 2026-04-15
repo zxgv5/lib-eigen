@@ -26,11 +26,115 @@
 // IWYU pragma: private
 #include "./InternalHeaderCheck.h"
 
+#include "./fwd_decl.h"
 #include "./CuBlasSupport.h"
 #include "./CuSolverSupport.h"
+#include "./GpuSupport.h"
 
 namespace Eigen {
 namespace gpu {
+
+namespace internal {
+
+struct CublasHandleDeleter {
+  void operator()(cublasHandle_t h) const {
+    if (h) (void)cublasDestroy(h);
+  }
+};
+
+struct CusolverDnHandleDeleter {
+  void operator()(cusolverDnHandle_t h) const {
+    if (h) (void)cusolverDnDestroy(h);
+  }
+};
+
+}  // namespace internal
+
+/** \ingroup GPU_Module
+ * \struct CublasHandle
+ * \brief RAII smart-pointer wrapper around cublasHandle_t.
+ *
+ * Default-construction calls cublasCreate; destruction calls cublasDestroy.
+ * Move-only. Mirrors the CudaEvent / CudaStream pattern in GpuSupport.h.
+ */
+struct CublasHandle {
+  std::unique_ptr<std::remove_pointer_t<cublasHandle_t>, internal::CublasHandleDeleter> ptr{nullptr};
+
+  CublasHandle() {
+    cublasHandle_t raw = nullptr;
+    EIGEN_CUBLAS_CHECK(cublasCreate(&raw));
+    ptr.reset(raw);
+  }
+
+  explicit CublasHandle(cublasHandle_t h) : ptr(h) {}
+
+  // Move-only.
+  CublasHandle(CublasHandle&& o) noexcept : ptr(std::move(o.ptr)) {}
+  CublasHandle& operator=(CublasHandle&& o) noexcept {
+    if (this != &o) ptr = std::move(o.ptr);
+    return *this;
+  }
+
+  CublasHandle(const CublasHandle&) = delete;
+  CublasHandle& operator=(const CublasHandle&) = delete;
+
+  // Lifted std::unique_ptr API.
+  cublasHandle_t get() { return ptr.get(); }
+  cublasHandle_t get() const { return ptr.get(); }
+  void reset() { ptr.reset(); }
+  explicit operator bool() const { return static_cast<bool>(ptr); }
+
+  // cuBLAS API members.
+  cublasStatus_t setStream(cudaStream_t stream) {
+    return cublasSetStream(ptr.get(), stream);
+  }
+  cublasStatus_t setStream(const CudaStream& stream) {
+    return cublasSetStream(ptr.get(), stream.get());
+  }
+};
+
+/** \ingroup GPU_Module
+ * \struct CusolverDnHandle
+ * \brief RAII smart-pointer wrapper around cusolverDnHandle_t.
+ *
+ * Default-construction calls cusolverDnCreate; destruction calls
+ * cusolverDnDestroy. Move-only. Mirrors the CudaEvent / CudaStream pattern.
+ */
+struct CusolverDnHandle {
+  std::unique_ptr<std::remove_pointer_t<cusolverDnHandle_t>, internal::CusolverDnHandleDeleter> ptr{nullptr};
+
+  CusolverDnHandle() {
+    cusolverDnHandle_t raw = nullptr;
+    EIGEN_CUSOLVER_CHECK(cusolverDnCreate(&raw));
+    ptr.reset(raw);
+  }
+
+  explicit CusolverDnHandle(cusolverDnHandle_t h) : ptr(h) {}
+
+  // Move-only.
+  CusolverDnHandle(CusolverDnHandle&& o) noexcept : ptr(std::move(o.ptr)) {}
+  CusolverDnHandle& operator=(CusolverDnHandle&& o) noexcept {
+    if (this != &o) ptr = std::move(o.ptr);
+    return *this;
+  }
+
+  CusolverDnHandle(const CusolverDnHandle&) = delete;
+  CusolverDnHandle& operator=(const CusolverDnHandle&) = delete;
+
+  // Lifted std::unique_ptr API.
+  cusolverDnHandle_t get() { return ptr.get(); }
+  cusolverDnHandle_t get() const { return ptr.get(); }
+  void reset() { ptr.reset(); }
+  explicit operator bool() const { return static_cast<bool>(ptr); }
+
+  // cuSOLVER API members.
+  cusolverStatus_t setStream(cudaStream_t stream) {
+    return cusolverDnSetStream(ptr.get(), stream);
+  }
+  cusolverStatus_t setStream(const CudaStream& stream) {
+    return cusolverDnSetStream(ptr.get(), stream.get());
+  }
+};
 
 /** \ingroup GPU_Module
  * \class Context
@@ -46,18 +150,15 @@ namespace gpu {
 class Context {
  public:
   Context() {
-    EIGEN_CUDA_RUNTIME_CHECK(cudaStreamCreate(&stream_));
-    EIGEN_CUBLAS_CHECK(cublasCreate(&cublas_));
-    EIGEN_CUBLAS_CHECK(cublasSetStream(cublas_, stream_));
-    EIGEN_CUSOLVER_CHECK(cusolverDnCreate(&cusolver_));
-    EIGEN_CUSOLVER_CHECK(cusolverDnSetStream(cusolver_, stream_));
+    // stream_ default-constructs to the default CUDA stream (nullptr).
+    // cublas_ and cusolver_ default-construct: their wrappers call
+    // cublasCreate / cusolverDnCreate. Bind both handles to stream_.
+    EIGEN_CUBLAS_CHECK(cublas_.setStream(stream_));
+    EIGEN_CUSOLVER_CHECK(cusolver_.setStream(stream_));
   }
 
-  ~Context() {
-    if (cusolver_) (void)cusolverDnDestroy(cusolver_);
-    if (cublas_) (void)cublasDestroy(cublas_);
-    if (stream_) (void)cudaStreamDestroy(stream_);
-  }
+  // Destructor is implicit: members destroy in reverse declaration order
+  // (cusolver_, cublas_, stream_), which is the correct teardown order.
 
   // Non-copyable, non-movable (owns library handles).
   Context(const Context&) = delete;
@@ -77,15 +178,16 @@ class Context {
     return ctx;
   }
 
-  cudaStream_t stream() const { return stream_; }
-  cublasHandle_t cublasHandle() const { return cublas_; }
-  cusolverDnHandle_t cusolverHandle() const { return cusolver_; }
+  cudaStream_t stream() const { return stream_.get(); }
+  cublasHandle_t cublasHandle() const { return cublas_.get(); }
+  cusolverDnHandle_t cusolverHandle() const { return cusolver_.get(); }
 
  private:
-  cudaStream_t stream_ = nullptr;
-  cublasHandle_t cublas_ = nullptr;
-  cusolverDnHandle_t cusolver_ = nullptr;
+  CudaStream stream_;
+  CublasHandle cublas_;
+  CusolverDnHandle cusolver_;
 };
+
 
 }  // namespace gpu
 }  // namespace Eigen
