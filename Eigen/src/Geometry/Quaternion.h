@@ -170,6 +170,12 @@ class QuaternionBase : public RotationBase<Derived, 3> {
   template <typename Derived1, typename Derived2>
   EIGEN_DEVICE_FUNC Derived& setFromTwoVectors(const MatrixBase<Derived1>& a, const MatrixBase<Derived2>& b);
 
+  template <typename OtherDerived>
+  EIGEN_DEVICE_FUNC Derived& setFromScaledAxis(const MatrixBase<OtherDerived>& scaled_axis,
+                                               Scalar angle_threshold = Scalar(1e-6));
+
+  EIGEN_DEVICE_FUNC inline Vector3 toScaledAxis(Scalar angle_threshold = Scalar(1e-6)) const;
+
   template <class OtherDerived>
   EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Quaternion<Scalar> operator*(const QuaternionBase<OtherDerived>& q) const;
   template <class OtherDerived>
@@ -381,6 +387,10 @@ class Quaternion : public QuaternionBase<Quaternion<Scalar_, Options_> > {
 
   template <typename Derived1, typename Derived2>
   EIGEN_DEVICE_FUNC static Quaternion FromTwoVectors(const MatrixBase<Derived1>& a, const MatrixBase<Derived2>& b);
+
+  template <typename Derived>
+  EIGEN_DEVICE_FUNC static Quaternion FromScaledAxis(const MatrixBase<Derived>& sa,
+                                                     Scalar angle_threshold = Scalar(1e-6));
 
   EIGEN_DEVICE_FUNC inline Coefficients& coeffs() { return m_coeffs; }
   EIGEN_DEVICE_FUNC inline const Coefficients& coeffs() const { return m_coeffs; }
@@ -718,6 +728,80 @@ EIGEN_DEVICE_FUNC inline Derived& QuaternionBase<Derived>::setFromTwoVectors(con
   return derived();
 }
 
+/** Sets \c *this to be a quaternion representing a rotation encoded by a rotation axis scaled by the rotation angle.
+ * When the angle is small, a series expansion is used to avoid precision loss. The angle threshold for using the series
+ * expansion is `angle_threshold`, which is set to 1e-6 by default.
+ *
+ * This is related to the SO(3) exponential map, transforming a vector in the Lie algebra so(3) to a rotation in the Lie
+ * group SO(3), represented as a quaternion here.
+ *
+ * \sa toScaledAxis()
+ */
+template <typename Derived>
+template <class OtherDerived>
+EIGEN_DEVICE_FUNC inline Derived& QuaternionBase<Derived>::setFromScaledAxis(
+    const MatrixBase<OtherDerived>& scaled_axis, Scalar angle_threshold) {
+  EIGEN_USING_STD(sin);
+  EIGEN_USING_STD(cos);
+  EIGEN_USING_STD(sqrt);
+
+  // Use stableNorm() to avoid precision loss when the angle is small.
+  // The squaredNorm() trick (the small angle branch only depends on the squared norm) to delay sqrt until inside the
+  // large angle branch used by Sophus and nalgebra, but not shared by scipy.spatial.Rotation or ceres/rotation.h
+  const Scalar angle = scaled_axis.stableNorm();
+  Scalar imag_factor;
+  Scalar real_factor;
+  if (angle < angle_threshold) {
+    const Scalar angle_sq = angle * angle;
+    const Scalar angle_po4 = angle_sq * angle_sq;
+    // Second order expansion of sin(x/2)/x and cos(x/2), respectively, to avoid precision loss when the angle is small.
+    imag_factor = Scalar(0.5) - Scalar(1.0 / 48.0) * angle_sq + Scalar(1.0 / 3840.0) * angle_po4;
+    real_factor = Scalar(1) - Scalar(1.0 / 8.0) * angle_sq + Scalar(1.0 / 384.0) * angle_po4;
+  } else {
+    const Scalar half_angle = Scalar(0.5) * angle;
+    imag_factor = sin(half_angle) / angle;
+    real_factor = cos(half_angle);
+  }
+
+  this->w() = real_factor;
+  this->vec() = imag_factor * scaled_axis;
+  return derived();
+}
+
+/** \returns the rotation axis of this quaternion scaled by the rotation angle, i.e., the inverse operation of
+ * setFromScaledAxis(). When the angle is small, a series expansion is used to avoid precision loss. The angle threshold
+ for using the series expansion is `angle_threshold`, which is set to 1e-6 by default.
+
+ * This is related to the SO(3) logarithmic map, transforming a rotation in the Lie group SO(3), represented as a
+ * quaternion here, to a vector in the Lie algebra so(3).
+ *
+ * \sa setFromScaledAxis()
+ */
+template <typename Derived>
+EIGEN_DEVICE_FUNC inline typename QuaternionBase<Derived>::Vector3 QuaternionBase<Derived>::toScaledAxis(
+    Scalar angle_threshold) const {
+  EIGEN_USING_STD(atan2);
+  EIGEN_USING_STD(sqrt);
+  // The quaternion must not be zero. If the quaternion is zero, the zero imaginary part causes the small angle branch
+  // to be taken, and the zero real part causes division by zero, leading to NaN output
+  eigen_assert(this->norm() > Scalar(0));
+
+  // Use stableNorm() to avoid precision loss when the angle is small.
+  const Scalar n = this->vec().stableNorm();
+  const Scalar w = this->w();
+
+  Scalar imag_factor;
+  if (n < angle_threshold) {
+    const Scalar n_sq = n * n;
+    const Scalar w_sq = w * w;
+    imag_factor = Scalar(2) / w - Scalar(2.0 / 3.0) * n_sq / (w * w_sq);
+  } else {
+    const Scalar atan_nbyw = w < Scalar(0) ? atan2(-n, -w) : atan2(n, w);
+    imag_factor = Scalar(2) * atan_nbyw / n;
+  }
+  return imag_factor * this->vec();
+}
+
 /** \returns a random unit quaternion following a uniform distribution law on SO(3)
  *
  * \note The implementation is based on http://planning.cs.uiuc.edu/node198.html
@@ -778,6 +862,25 @@ EIGEN_DEVICE_FUNC Quaternion<Scalar, Options> Quaternion<Scalar, Options>::FromT
     const MatrixBase<Derived1>& a, const MatrixBase<Derived2>& b) {
   Quaternion quat;
   quat.setFromTwoVectors(a, b);
+  return quat;
+}
+
+/** Returns a quaternion representing a rotation encoded by a rotation axis scaled by the rotation angle. When the
+ * rotation angle is small, series expansion is used to avoid precision loss. \a angle_threshold is the threshold to
+ * determine when to use the series expansion, and the default value is set to 1e-6.
+ *
+ * This is related to the SO(3) exponential map, transforming a vector in the Lie algebra so(3) to a rotation in the Lie
+ * group SO(3), represented as a quaternion here.
+ *
+ * \note This can be used to implement SO(3)-aware attitude integration such as:
+ * \code Quaterniond q_next = q_curr * Quaterniond::FromScaledAxis(omega_b * dt) \endcode
+ */
+template <typename Scalar, int Options>
+template <typename Derived>
+EIGEN_DEVICE_FUNC Quaternion<Scalar, Options> Quaternion<Scalar, Options>::FromScaledAxis(const MatrixBase<Derived>& sa,
+                                                                                          Scalar angle_threshold) {
+  Quaternion quat;
+  quat.setFromScaledAxis(sa, angle_threshold);
   return quat;
 }
 
