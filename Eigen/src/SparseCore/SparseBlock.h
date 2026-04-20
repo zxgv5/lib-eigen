@@ -147,7 +147,7 @@ class sparse_matrix_block_impl : public SparseCompressedBase<Block<SparseMatrixT
         m_outerStart(convert_index(IsRowMajor ? startRow : startCol)),
         m_outerSize(convert_index(IsRowMajor ? blockRows : blockCols)) {}
 
-  template <typename OtherDerived>
+  template <typename OtherDerived, typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
   inline BlockType& operator=(const SparseMatrixBase<OtherDerived>& other) {
     typedef internal::remove_all_t<typename SparseMatrixType::Nested> NestedMatrixType_;
     NestedMatrixType_& matrix = m_matrix;
@@ -234,7 +234,10 @@ class sparse_matrix_block_impl : public SparseCompressedBase<Block<SparseMatrixT
     return derived();
   }
 
-  inline BlockType& operator=(const BlockType& other) { return operator= <BlockType>(other); }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
+  inline BlockType& operator=(const BlockType& other) {
+    return operator=(static_cast<const SparseMatrixBase<BlockType>&>(other));
+  }
 
   inline const Scalar* valuePtr() const { return m_matrix.valuePtr(); }
   template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
@@ -424,11 +427,14 @@ class BlockImpl<XprType, BlockRows, BlockCols, InnerPanel, Sparse>
  protected:
   // Disable assignment with clear error message.
   // Note that simply removing operator= yields compilation errors with ICC+MSVC
-  template <typename T>
+  template <typename T, typename U = BlockType, typename = internal::enable_if_lvalue_t<U>>
   BlockImpl& operator=(const T&) {
     EIGEN_STATIC_ASSERT(sizeof(T) == 0, THIS_SPARSE_BLOCK_SUBEXPRESSION_IS_READ_ONLY);
     return *this;
   }
+
+  template <typename T, typename U = BlockType, typename = internal::enable_if_not_lvalue_t<U>, typename = void>
+  BlockImpl& operator=(const T&) = delete;
 };
 
 namespace internal {
