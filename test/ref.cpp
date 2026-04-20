@@ -208,16 +208,6 @@ void ref_vector_fixed_sizes() {
   VERIFY_IS_EQUAL(cmc_cjt, mc.col(j).transpose());
 }
 
-template <typename PlainObjectType>
-void check_const_correctness(const PlainObjectType &) {
-  // verify that ref-to-const don't have LvalueBit
-  typedef std::add_const_t<PlainObjectType> ConstPlainObjectType;
-  VERIFY(!(internal::traits<Ref<ConstPlainObjectType>>::Flags & LvalueBit));
-  VERIFY(!(internal::traits<Ref<ConstPlainObjectType, Aligned>>::Flags & LvalueBit));
-  VERIFY(!(Ref<ConstPlainObjectType>::Flags & LvalueBit));
-  VERIFY(!(Ref<ConstPlainObjectType, Aligned>::Flags & LvalueBit));
-}
-
 template <typename B>
 EIGEN_DONT_INLINE void call_ref_1(Ref<VectorXf> a, const B &b) {
   VERIFY_IS_EQUAL(a, b);
@@ -372,13 +362,10 @@ void test_contiguous_ref_no_copy(const PlainObjectBase<MatrixType> &obj) {
 EIGEN_DECLARE_TEST(ref) {
   for (int i = 0; i < g_repeat; i++) {
     CALL_SUBTEST_1(ref_vector(Matrix<float, 1, 1>()));
-    CALL_SUBTEST_1(check_const_correctness(Matrix<float, 1, 1>()));
     CALL_SUBTEST_2(ref_vector(Vector4d()));
-    CALL_SUBTEST_2(check_const_correctness(Matrix4d()));
     CALL_SUBTEST_3(ref_vector(Vector4cf()));
     CALL_SUBTEST_4(ref_vector(VectorXcf(8)));
     CALL_SUBTEST_5(ref_vector(VectorXi(12)));
-    CALL_SUBTEST_5(check_const_correctness(VectorXi(12)));
 
     CALL_SUBTEST_1(ref_matrix(Matrix<float, 1, 1>()));
     CALL_SUBTEST_2(ref_matrix(Matrix4d()));

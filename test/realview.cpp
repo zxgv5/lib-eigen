@@ -8,7 +8,6 @@
 // with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #include "main.h"
-
 // wrapper that disables array-oriented access to real and imaginary components
 struct TestComplex : public std::complex<float> {
   TestComplex() = default;

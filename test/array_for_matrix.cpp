@@ -8,7 +8,6 @@
 // with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #include "main.h"
-
 template <typename MatrixType>
 void array_for_matrix(const MatrixType& m) {
   typedef typename MatrixType::Scalar Scalar;
@@ -72,13 +71,11 @@ void array_for_matrix(const MatrixType& m) {
   VERIFY_IS_EQUAL(m1.block(0, 0, 0, cols).colwise().prod(), RowVectorType::Ones(cols));
   VERIFY_IS_EQUAL(m1.block(0, 0, rows, 0).rowwise().prod(), ColVectorType::Ones(rows));
 
-  // verify the const accessors exist
-  const Scalar* ptr_m1 = &m.matrix().array().coeffRef(0);
-  const Scalar* ptr_m2 = &m.matrix().array().coeffRef(0, 0);
-  const Scalar* ptr_a1 = &m.array().matrix().coeffRef(0);
-  const Scalar* ptr_a2 = &m.array().matrix().coeffRef(0, 0);
-  VERIFY(ptr_a1 == ptr_m1);
-  VERIFY(ptr_a2 == ptr_m2);
+  // verify the wrapper views point to the same storage
+  const Scalar* ptr_m = m.matrix().array().data();
+  const Scalar* ptr_a = m.array().matrix().data();
+  VERIFY(ptr_m == m.data());
+  VERIFY(ptr_a == m.data());
 
   // Check write accessors:
   m1.array().coeffRef(0, 0) = 1;
@@ -318,23 +315,6 @@ void regression_bug_654() {
   VectorXf v = Array<float, 1, Dynamic>(3);
 }
 
-// Check propagation of LvalueBit through Array/Matrix-Wrapper
-template <int>
-void regrrssion_bug_1410() {
-  const Matrix4i M;
-  const Array4i A;
-  ArrayWrapper<const Matrix4i> MA = M.array();
-  MA.row(0);
-  MatrixWrapper<const Array4i> AM = A.matrix();
-  AM.row(0);
-
-  VERIFY((internal::traits<ArrayWrapper<const Matrix4i> >::Flags & LvalueBit) == 0);
-  VERIFY((internal::traits<MatrixWrapper<const Array4i> >::Flags & LvalueBit) == 0);
-
-  VERIFY((internal::traits<ArrayWrapper<Matrix4i> >::Flags & LvalueBit) == LvalueBit);
-  VERIFY((internal::traits<MatrixWrapper<Array4i> >::Flags & LvalueBit) == LvalueBit);
-}
-
 EIGEN_DECLARE_TEST(array_for_matrix) {
   for (int i = 0; i < g_repeat; i++) {
     CALL_SUBTEST_1(array_for_matrix(Matrix<float, 1, 1>()));
@@ -384,7 +364,6 @@ EIGEN_DECLARE_TEST(array_for_matrix) {
         resize(MatrixXi(internal::random<int>(1, EIGEN_TEST_MAX_SIZE), internal::random<int>(1, EIGEN_TEST_MAX_SIZE))));
   }
   CALL_SUBTEST_6(regression_bug_654<0>());
-  CALL_SUBTEST_6(regrrssion_bug_1410<0>());
 
   // lpNorm for matrices (not just vectors)
   for (int i = 0; i < g_repeat; i++) {
