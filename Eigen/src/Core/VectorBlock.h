@@ -64,7 +64,7 @@ class VectorBlock : public Block<VectorType, internal::traits<VectorType>::Flags
  public:
   EIGEN_DENSE_PUBLIC_INTERFACE(VectorBlock)
   EIGEN_STATIC_ASSERT_VECTOR_ONLY(VectorBlock)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(VectorBlock)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(VectorBlock, VectorType)
 
   /** Dynamic-size constructor
    */

@@ -785,6 +785,30 @@ struct is_lvalue {
 template <typename ExpressionType, typename ReturnType = void>
 using enable_if_lvalue_t = std::enable_if_t<is_lvalue<ExpressionType>::value, ReturnType>;
 
+template <typename ExpressionType, typename ReturnType = void>
+using enable_if_not_lvalue_t = std::enable_if_t<!is_lvalue<ExpressionType>::value, ReturnType>;
+
+template <typename ExpressionType, bool IsLvalue = is_lvalue<ExpressionType>::value>
+struct no_assignment_operator_if_not_lvalue {};
+
+template <typename ExpressionType>
+struct no_assignment_operator_if_not_lvalue<ExpressionType, false> : no_assignment_operator {};
+
+template <typename ExpressionType, typename AssignmentType = ExpressionType,
+          bool IsLvalue = is_lvalue<ExpressionType>::value>
+struct assignment_argument_if_lvalue {
+  using type = const AssignmentType&;
+
+  EIGEN_DEVICE_FUNC static type forward(type value) { return value; }
+};
+
+template <typename ExpressionType, typename AssignmentType>
+struct assignment_argument_if_lvalue<ExpressionType, AssignmentType, false> {
+  struct disabled_type {};
+  using type = const disabled_type&;
+
+  EIGEN_DEVICE_FUNC static const AssignmentType& forward(type value);
+};
 template <typename T>
 struct is_diagonal {
   enum { ret = false };

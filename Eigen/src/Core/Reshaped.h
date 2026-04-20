@@ -48,7 +48,7 @@ namespace Eigen {
 namespace internal {
 
 template <typename XprType, int Rows, int Cols, int Order>
-struct traits<Reshaped<XprType, Rows, Cols, Order> > : traits<XprType> {
+struct traits<Reshaped<XprType, Rows, Cols, Order>> : traits<XprType> {
   typedef typename traits<XprType>::Scalar Scalar;
   typedef typename traits<XprType>::StorageKind StorageKind;
   typedef typename traits<XprType>::XprKind XprKind;
@@ -103,7 +103,7 @@ class Reshaped : public ReshapedImpl<XprType, Rows, Cols, Order, typename intern
   // typedef typename Impl::Base Base;
   typedef Impl Base;
   EIGEN_GENERIC_PUBLIC_INTERFACE(Reshaped)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(Reshaped)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(Reshaped, XprType)
 
   /** Fixed-size constructor
    */
@@ -128,14 +128,14 @@ class Reshaped : public ReshapedImpl<XprType, Rows, Cols, Order, typename intern
 template <typename XprType, int Rows, int Cols, int Order>
 class ReshapedImpl<XprType, Rows, Cols, Order, Dense>
     : public internal::ReshapedImpl_dense<XprType, Rows, Cols, Order,
-                                          internal::traits<Reshaped<XprType, Rows, Cols, Order> >::HasDirectAccess> {
+                                          internal::traits<Reshaped<XprType, Rows, Cols, Order>>::HasDirectAccess> {
   typedef internal::ReshapedImpl_dense<XprType, Rows, Cols, Order,
-                                       internal::traits<Reshaped<XprType, Rows, Cols, Order> >::HasDirectAccess>
+                                       internal::traits<Reshaped<XprType, Rows, Cols, Order>>::HasDirectAccess>
       Impl;
 
  public:
   typedef Impl Base;
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(ReshapedImpl)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(ReshapedImpl, XprType)
   EIGEN_DEVICE_FUNC constexpr inline ReshapedImpl(XprType& xpr) : Impl(xpr) {}
   EIGEN_DEVICE_FUNC constexpr inline ReshapedImpl(XprType& xpr, Index reshapeRows, Index reshapeCols)
       : Impl(xpr, reshapeRows, reshapeCols) {}
@@ -146,13 +146,13 @@ namespace internal {
 /** \internal Internal implementation of dense Reshaped in the general case. */
 template <typename XprType, int Rows, int Cols, int Order>
 class ReshapedImpl_dense<XprType, Rows, Cols, Order, false>
-    : public internal::dense_xpr_base<Reshaped<XprType, Rows, Cols, Order> >::type {
+    : public internal::dense_xpr_base<Reshaped<XprType, Rows, Cols, Order>>::type {
   typedef Reshaped<XprType, Rows, Cols, Order> ReshapedType;
 
  public:
   typedef typename internal::dense_xpr_base<ReshapedType>::type Base;
   EIGEN_DENSE_PUBLIC_INTERFACE(ReshapedType)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(ReshapedImpl_dense)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(ReshapedImpl_dense, XprType)
 
   typedef typename internal::ref_selector<XprType>::non_const_type MatrixTypeNested;
   typedef internal::remove_all_t<XprType> NestedExpression;
@@ -192,14 +192,14 @@ class ReshapedImpl_dense<XprType, Rows, Cols, Order, false>
 
 /** \internal Internal implementation of dense Reshaped in the direct access case. */
 template <typename XprType, int Rows, int Cols, int Order>
-class ReshapedImpl_dense<XprType, Rows, Cols, Order, true> : public MapBase<Reshaped<XprType, Rows, Cols, Order> > {
+class ReshapedImpl_dense<XprType, Rows, Cols, Order, true> : public MapBase<Reshaped<XprType, Rows, Cols, Order>> {
   typedef Reshaped<XprType, Rows, Cols, Order> ReshapedType;
   typedef typename internal::ref_selector<XprType>::non_const_type XprTypeNested;
 
  public:
   typedef MapBase<ReshapedType> Base;
   EIGEN_DENSE_PUBLIC_INTERFACE(ReshapedType)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(ReshapedImpl_dense)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(ReshapedImpl_dense, XprType)
 
   /** Fixed-size constructor
    */
@@ -231,8 +231,8 @@ template <typename ArgType, int Rows, int Cols, int Order, bool HasDirectAccess>
 struct reshaped_evaluator;
 
 template <typename ArgType, int Rows, int Cols, int Order>
-struct evaluator<Reshaped<ArgType, Rows, Cols, Order> >
-    : reshaped_evaluator<ArgType, Rows, Cols, Order, traits<Reshaped<ArgType, Rows, Cols, Order> >::HasDirectAccess> {
+struct evaluator<Reshaped<ArgType, Rows, Cols, Order>>
+    : reshaped_evaluator<ArgType, Rows, Cols, Order, traits<Reshaped<ArgType, Rows, Cols, Order>>::HasDirectAccess> {
   typedef Reshaped<ArgType, Rows, Cols, Order> XprType;
   typedef typename XprType::Scalar Scalar;
   // TODO: should check for smaller packet types
@@ -272,7 +272,7 @@ struct evaluator<Reshaped<ArgType, Rows, Cols, Order> >
 
 template <typename ArgType, int Rows, int Cols, int Order>
 struct reshaped_evaluator<ArgType, Rows, Cols, Order, /* HasDirectAccess */ false>
-    : evaluator_base<Reshaped<ArgType, Rows, Cols, Order> > {
+    : evaluator_base<Reshaped<ArgType, Rows, Cols, Order>> {
   typedef Reshaped<ArgType, Rows, Cols, Order> XprType;
 
   enum {

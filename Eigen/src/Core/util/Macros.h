@@ -1204,6 +1204,48 @@ EIGEN_DEVICE_FUNC constexpr void ignore_unused_variable(const T&) {}
   }
 #endif
 
+#define EIGEN_INHERIT_LVALUE_ASSIGNMENT_EQUAL_OPERATOR_COMMON(Derived, ExpressionType)                          \
+  using Base::operator=;                                                                                        \
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Derived& operator=(                                                     \
+      typename internal::assignment_argument_if_lvalue<ExpressionType, Derived>::type other) {                  \
+    Base::operator=(internal::assignment_argument_if_lvalue<ExpressionType, Derived>::forward(other));          \
+    return *this;                                                                                               \
+  }                                                                                                             \
+  template <typename OtherDerived, typename T = ExpressionType, typename = internal::enable_if_not_lvalue_t<T>, \
+            typename = void>                                                                                    \
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Derived& operator=(const DenseBase<OtherDerived>&) = delete;            \
+  template <typename OtherDerived, typename T = ExpressionType, typename = internal::enable_if_not_lvalue_t<T>, \
+            typename = void, typename = void>                                                                   \
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Derived& operator=(const EigenBase<OtherDerived>&) = delete;            \
+  template <typename OtherDerived, typename T = ExpressionType, typename = internal::enable_if_not_lvalue_t<T>, \
+            typename = void, typename = void, typename = void>                                                  \
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Derived& operator=(const ReturnByValue<OtherDerived>&) = delete;
+
+#if EIGEN_COMP_CLANG
+#define EIGEN_INHERIT_LVALUE_ASSIGNMENT_EQUAL_OPERATOR(Derived, ExpressionType)                             \
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_EQUAL_OPERATOR_COMMON(Derived, ExpressionType)                            \
+  template <typename OtherDerived, typename T = ExpressionType, typename = internal::enable_if_lvalue_t<T>> \
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Derived& operator=(const DenseBase<OtherDerived>& other) {          \
+    Base::operator=(other.derived());                                                                       \
+    return *this;                                                                                           \
+  }                                                                                                         \
+  template <typename OtherDerived, typename T = ExpressionType, typename = internal::enable_if_lvalue_t<T>, \
+            typename = void>                                                                                \
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Derived& operator=(const EigenBase<OtherDerived>& other) {          \
+    Base::operator=(other);                                                                                 \
+    return *this;                                                                                           \
+  }                                                                                                         \
+  template <typename OtherDerived, typename T = ExpressionType, typename = internal::enable_if_lvalue_t<T>, \
+            typename = void, typename = void>                                                               \
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE Derived& operator=(const ReturnByValue<OtherDerived>& other) {      \
+    Base::operator=(other);                                                                                 \
+    return *this;                                                                                           \
+  }
+#else
+#define EIGEN_INHERIT_LVALUE_ASSIGNMENT_EQUAL_OPERATOR(Derived, ExpressionType) \
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_EQUAL_OPERATOR_COMMON(Derived, ExpressionType)
+#endif
+
 /**
  * \internal
  * \brief Macro to explicitly define the default copy constructor.
@@ -1218,6 +1260,10 @@ EIGEN_DEVICE_FUNC constexpr void ignore_unused_variable(const T&) {}
  */
 #define EIGEN_INHERIT_ASSIGNMENT_OPERATORS(Derived) \
   EIGEN_INHERIT_ASSIGNMENT_EQUAL_OPERATOR(Derived)  \
+  EIGEN_DEFAULT_COPY_CONSTRUCTOR(Derived)
+
+#define EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(Derived, ExpressionType) \
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_EQUAL_OPERATOR(Derived, ExpressionType)  \
   EIGEN_DEFAULT_COPY_CONSTRUCTOR(Derived)
 
 /** \internal
@@ -1289,7 +1335,7 @@ EIGEN_DEVICE_FUNC constexpr void ignore_unused_variable(const T&) {}
 
 #define EIGEN_SCALAR_BINARY_SUPPORTED(OPNAME, TYPEA, TYPEB)     \
   (Eigen::internal::has_ReturnType<Eigen::ScalarBinaryOpTraits< \
-       TYPEA, TYPEB, EIGEN_CAT(EIGEN_CAT(Eigen::internal::scalar_, OPNAME), _op) < TYPEA, TYPEB> > > ::value)
+       TYPEA, TYPEB, EIGEN_CAT(EIGEN_CAT(Eigen::internal::scalar_, OPNAME), _op) < TYPEA, TYPEB>> > ::value)
 
 #define EIGEN_EXPR_BINARYOP_SCALAR_RETURN_TYPE(EXPR, SCALAR, OPNAME)                                            \
   CwiseBinaryOp<EIGEN_CAT(EIGEN_CAT(internal::scalar_, OPNAME), _op) < typename internal::traits<EXPR>::Scalar, \

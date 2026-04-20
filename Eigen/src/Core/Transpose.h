@@ -18,7 +18,7 @@ namespace Eigen {
 
 namespace internal {
 template <typename MatrixType>
-struct traits<Transpose<MatrixType> > : public traits<MatrixType> {
+struct traits<Transpose<MatrixType>> : public traits<MatrixType> {
   typedef typename ref_selector<MatrixType>::type MatrixTypeNested;
   typedef std::remove_reference_t<MatrixTypeNested> MatrixTypeNestedPlain;
   enum {
@@ -63,7 +63,7 @@ class Transpose : public TransposeImpl<MatrixType, typename internal::traits<Mat
 
   EIGEN_DEVICE_FUNC constexpr explicit EIGEN_STRONG_INLINE Transpose(MatrixType& matrix) : m_matrix(matrix) {}
 
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(Transpose)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(Transpose, MatrixType)
 
   EIGEN_DEVICE_FUNC constexpr Index rows() const noexcept { return m_matrix.cols(); }
   EIGEN_DEVICE_FUNC constexpr Index cols() const noexcept { return m_matrix.rows(); }
@@ -93,21 +93,21 @@ namespace internal {
 
 template <typename MatrixType, bool HasDirectAccess = has_direct_access<MatrixType>::ret>
 struct TransposeImpl_base {
-  typedef typename dense_xpr_base<Transpose<MatrixType> >::type type;
+  typedef typename dense_xpr_base<Transpose<MatrixType>>::type type;
 };
 
 template <typename MatrixType>
 struct TransposeImpl_base<MatrixType, false> {
-  typedef typename dense_xpr_base<Transpose<MatrixType> >::type type;
+  typedef typename dense_xpr_base<Transpose<MatrixType>>::type type;
 };
 
 }  // end namespace internal
 
 // Generic API dispatcher
 template <typename XprType, typename StorageKind>
-class TransposeImpl : public internal::generic_xpr_base<Transpose<XprType> >::type {
+class TransposeImpl : public internal::generic_xpr_base<Transpose<XprType>>::type {
  public:
-  typedef typename internal::generic_xpr_base<Transpose<XprType> >::type Base;
+  typedef typename internal::generic_xpr_base<Transpose<XprType>>::type Base;
 };
 
 template <typename MatrixType>
@@ -116,7 +116,7 @@ class TransposeImpl<MatrixType, Dense> : public internal::TransposeImpl_base<Mat
   typedef typename internal::TransposeImpl_base<MatrixType>::type Base;
   using Base::coeffRef;
   EIGEN_DENSE_PUBLIC_INTERFACE(Transpose<MatrixType>)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(TransposeImpl)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(TransposeImpl, MatrixType)
 
   EIGEN_DEVICE_FUNC constexpr EIGEN_STRONG_INLINE Index innerStride() const {
     return derived().nestedExpression().innerStride();
@@ -367,7 +367,7 @@ struct check_transpose_aliasing_compile_time_selector {
 };
 
 template <bool DestIsTransposed, typename BinOp, typename DerivedA, typename DerivedB>
-struct check_transpose_aliasing_compile_time_selector<DestIsTransposed, CwiseBinaryOp<BinOp, DerivedA, DerivedB> > {
+struct check_transpose_aliasing_compile_time_selector<DestIsTransposed, CwiseBinaryOp<BinOp, DerivedA, DerivedB>> {
   enum {
     ret = bool(blas_traits<DerivedA>::IsTransposed) != DestIsTransposed ||
           bool(blas_traits<DerivedB>::IsTransposed) != DestIsTransposed
@@ -383,7 +383,7 @@ struct check_transpose_aliasing_run_time_selector {
 };
 
 template <typename Scalar, bool DestIsTransposed, typename BinOp, typename DerivedA, typename DerivedB>
-struct check_transpose_aliasing_run_time_selector<Scalar, DestIsTransposed, CwiseBinaryOp<BinOp, DerivedA, DerivedB> > {
+struct check_transpose_aliasing_run_time_selector<Scalar, DestIsTransposed, CwiseBinaryOp<BinOp, DerivedA, DerivedB>> {
   EIGEN_DEVICE_FUNC static bool run(const Scalar* dest, const CwiseBinaryOp<BinOp, DerivedA, DerivedB>& src) {
     return ((blas_traits<DerivedA>::IsTransposed != DestIsTransposed) &&
             (dest != 0 && dest == (const Scalar*)extract_data(src.lhs()))) ||

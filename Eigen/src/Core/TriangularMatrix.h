@@ -203,7 +203,7 @@ class TriangularView
 
   EIGEN_DEVICE_FUNC explicit inline TriangularView(MatrixType& matrix) : m_matrix(matrix) {}
 
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(TriangularView)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(TriangularView, MatrixType)
 
   /** \copydoc EigenBase::rows() */
   EIGEN_DEVICE_FUNC constexpr Index rows() const noexcept { return m_matrix.rows(); }
@@ -385,14 +385,15 @@ class TriangularViewImpl<MatrixType_, Mode_, Dense> : public TriangularBase<Tria
   }
 
   /** Assigns a triangular matrix to a triangular part of a dense matrix */
-  template <typename OtherDerived>
+  template <typename OtherDerived, typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC TriangularViewType& operator=(const TriangularBase<OtherDerived>& other);
 
   /** Shortcut for\code *this = other.other.triangularView<(*this)::Mode>() \endcode */
-  template <typename OtherDerived>
+  template <typename OtherDerived, typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC TriangularViewType& operator=(const MatrixBase<OtherDerived>& other);
 
 #ifndef EIGEN_PARSED_BY_DOXYGEN
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC TriangularViewType& operator=(const TriangularViewImpl& other) {
     return *this = other.derived().nestedExpression();
   }
@@ -524,7 +525,7 @@ class TriangularViewImpl<MatrixType_, Mode_, Dense> : public TriangularBase<Tria
 #ifndef EIGEN_PARSED_BY_DOXYGEN
 // FIXME should we keep that possibility
 template <typename MatrixType, unsigned int Mode>
-template <typename OtherDerived>
+template <typename OtherDerived, typename T, typename EnableIf>
 EIGEN_DEVICE_FUNC inline TriangularView<MatrixType, Mode>& TriangularViewImpl<MatrixType, Mode, Dense>::operator=(
     const MatrixBase<OtherDerived>& other) {
   internal::call_assignment_no_alias(derived(), other.derived(),
@@ -540,7 +541,7 @@ EIGEN_DEVICE_FUNC void TriangularViewImpl<MatrixType, Mode, Dense>::lazyAssign(c
 }
 
 template <typename MatrixType, unsigned int Mode>
-template <typename OtherDerived>
+template <typename OtherDerived, typename T, typename EnableIf>
 EIGEN_DEVICE_FUNC inline TriangularView<MatrixType, Mode>& TriangularViewImpl<MatrixType, Mode, Dense>::operator=(
     const TriangularBase<OtherDerived>& other) {
   eigen_assert(Mode == int(OtherDerived::Mode));
