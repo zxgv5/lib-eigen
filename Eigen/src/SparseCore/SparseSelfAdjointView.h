@@ -32,7 +32,12 @@ namespace Eigen {
 namespace internal {
 
 template <typename MatrixType, unsigned int Mode>
-struct traits<SparseSelfAdjointView<MatrixType, Mode> > : traits<MatrixType> {};
+struct traits<SparseSelfAdjointView<MatrixType, Mode>> : traits<MatrixType> {
+  enum {
+    FlagsLvalueBit = is_lvalue<MatrixType>::value ? LvalueBit : 0,
+    Flags = (traits<MatrixType>::Flags & ~LvalueBit) | FlagsLvalueBit
+  };
+};
 
 template <int SrcMode, int DstMode, bool NonHermitian, typename MatrixType, int DestOrder>
 void permute_symm_to_symm(
@@ -134,7 +139,7 @@ class SparseSelfAdjointView : public EigenBase<SparseSelfAdjointView<MatrixType,
    * To perform \f$ this = this + \alpha ( u^* u ) \f$ you can simply
    * call this function with u.adjoint().
    */
-  template <typename DerivedU>
+  template <typename DerivedU, typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   SparseSelfAdjointView& rankUpdate(const SparseMatrixBase<DerivedU>& u, const Scalar& alpha = Scalar(1));
 
   /** \returns an expression of P H P^-1 */
@@ -202,7 +207,7 @@ SparseMatrixBase<Derived>::selfadjointView() {
  ***************************************************************************/
 
 template <typename MatrixType, unsigned int Mode>
-template <typename DerivedU>
+template <typename DerivedU, typename T, typename EnableIf>
 SparseSelfAdjointView<MatrixType, Mode>& SparseSelfAdjointView<MatrixType, Mode>::rankUpdate(
     const SparseMatrixBase<DerivedU>& u, const Scalar& alpha) {
   SparseMatrix<Scalar, (MatrixType::Flags & RowMajorBit) ? RowMajor : ColMajor> tmp = u * u.adjoint();
@@ -559,7 +564,9 @@ void permute_symm_to_symm(const MatrixType& mat,
 namespace internal {
 
 template <typename MatrixType, int Mode>
-struct traits<SparseSymmetricPermutationProduct<MatrixType, Mode> > : traits<MatrixType> {};
+struct traits<SparseSymmetricPermutationProduct<MatrixType, Mode>> : traits<MatrixType> {
+  enum { Flags = traits<MatrixType>::Flags & ~LvalueBit };
+};
 
 }  // namespace internal
 

@@ -69,17 +69,24 @@ class BlockImpl<XprType, BlockRows, BlockCols, true, Sparse>
   Index blockCols() const { return IsRowMajor ? m_matrix.cols() : m_outerSize.value(); }
 
   inline const Scalar* valuePtr() const { return m_matrix.valuePtr(); }
-  inline Scalar* valuePtr() { return m_matrix.valuePtr(); }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
+  inline Scalar* valuePtr() {
+    return m_matrix.const_cast_derived().valuePtr();
+  }
 
   inline const StorageIndex* innerIndexPtr() const { return m_matrix.innerIndexPtr(); }
-  inline StorageIndex* innerIndexPtr() { return m_matrix.innerIndexPtr(); }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* innerIndexPtr() {
+    return m_matrix.const_cast_derived().innerIndexPtr();
+  }
 
   inline const StorageIndex* outerIndexPtr() const {
     const StorageIndex* p = m_matrix.outerIndexPtr();
     return p ? p + m_outerStart : 0;
   }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
   inline StorageIndex* outerIndexPtr() {
-    StorageIndex* p = m_matrix.outerIndexPtr();
+    StorageIndex* p = m_matrix.const_cast_derived().outerIndexPtr();
     return p ? p + m_outerStart : 0;
   }
 
@@ -87,8 +94,9 @@ class BlockImpl<XprType, BlockRows, BlockCols, true, Sparse>
     const StorageIndex* p = m_matrix.innerNonZeroPtr();
     return p ? p + m_outerStart : 0;
   }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
   inline StorageIndex* innerNonZeroPtr() {
-    StorageIndex* p = m_matrix.innerNonZeroPtr();
+    StorageIndex* p = m_matrix.const_cast_derived().innerNonZeroPtr();
     return p ? p + m_outerStart : 0;
   }
 
@@ -229,23 +237,37 @@ class sparse_matrix_block_impl : public SparseCompressedBase<Block<SparseMatrixT
   inline BlockType& operator=(const BlockType& other) { return operator= <BlockType>(other); }
 
   inline const Scalar* valuePtr() const { return m_matrix.valuePtr(); }
-  inline Scalar* valuePtr() { return m_matrix.valuePtr(); }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
+  inline Scalar* valuePtr() {
+    return m_matrix.const_cast_derived().valuePtr();
+  }
 
   inline const StorageIndex* innerIndexPtr() const { return m_matrix.innerIndexPtr(); }
-  inline StorageIndex* innerIndexPtr() { return m_matrix.innerIndexPtr(); }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* innerIndexPtr() {
+    return m_matrix.const_cast_derived().innerIndexPtr();
+  }
 
   inline const StorageIndex* outerIndexPtr() const { return m_matrix.outerIndexPtr() + m_outerStart; }
-  inline StorageIndex* outerIndexPtr() { return m_matrix.outerIndexPtr() + m_outerStart; }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* outerIndexPtr() {
+    return m_matrix.const_cast_derived().outerIndexPtr() + m_outerStart;
+  }
 
   inline const StorageIndex* innerNonZeroPtr() const {
     return isCompressed() ? 0 : (m_matrix.innerNonZeroPtr() + m_outerStart);
   }
-  inline StorageIndex* innerNonZeroPtr() { return isCompressed() ? 0 : (m_matrix.innerNonZeroPtr() + m_outerStart); }
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* innerNonZeroPtr() {
+    return isCompressed() ? 0 : (m_matrix.const_cast_derived().innerNonZeroPtr() + m_outerStart);
+  }
 
   bool isCompressed() const { return m_matrix.innerNonZeroPtr() == 0; }
 
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
   inline Scalar& coeffRef(Index row, Index col) {
-    return m_matrix.coeffRef(row + (IsRowMajor ? m_outerStart : 0), col + (IsRowMajor ? 0 : m_outerStart));
+    return m_matrix.const_cast_derived().coeffRef(row + (IsRowMajor ? m_outerStart : 0),
+                                                  col + (IsRowMajor ? 0 : m_outerStart));
   }
 
   inline const Scalar coeff(Index row, Index col) const {
@@ -359,17 +381,19 @@ class BlockImpl<XprType, BlockRows, BlockCols, InnerPanel, Sparse>
   inline Index rows() const { return m_blockRows.value(); }
   inline Index cols() const { return m_blockCols.value(); }
 
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
   inline Scalar& coeffRef(Index row, Index col) {
-    return m_matrix.coeffRef(row + m_startRow.value(), col + m_startCol.value());
+    return m_matrix.const_cast_derived().coeffRef(row + m_startRow.value(), col + m_startCol.value());
   }
 
   inline const Scalar coeff(Index row, Index col) const {
     return m_matrix.coeff(row + m_startRow.value(), col + m_startCol.value());
   }
 
+  template <typename T = BlockType, typename = internal::enable_if_lvalue_t<T>>
   inline Scalar& coeffRef(Index index) {
-    return m_matrix.coeffRef(m_startRow.value() + (RowsAtCompileTime == 1 ? 0 : index),
-                             m_startCol.value() + (RowsAtCompileTime == 1 ? index : 0));
+    return m_matrix.const_cast_derived().coeffRef(m_startRow.value() + (RowsAtCompileTime == 1 ? 0 : index),
+                                                  m_startCol.value() + (RowsAtCompileTime == 1 ? index : 0));
   }
 
   inline const Scalar coeff(Index index) const {

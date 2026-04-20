@@ -131,16 +131,18 @@ class Ref<SparseMatrixType, Options>
 {
   typedef SparseMatrix<MatScalar, MatOptions, MatIndex> PlainObjectType;
   typedef internal::traits<Ref> Traits;
-  template <int OtherOptions>
-  inline Ref(const SparseMatrix<MatScalar, OtherOptions, MatIndex>& expr);
-  template <int OtherOptions>
-  inline Ref(const Map<SparseMatrix<MatScalar, OtherOptions, MatIndex>>& expr);
 
  public:
   typedef internal::SparseRefBase<Ref> Base;
   EIGEN_SPARSE_PUBLIC_INTERFACE(Ref)
 
 #ifndef EIGEN_PARSED_BY_DOXYGEN
+  template <int OtherOptions>
+  Ref(const SparseMatrix<MatScalar, OtherOptions, MatIndex>&) = delete;
+
+  template <int OtherOptions>
+  Ref(const Map<SparseMatrix<MatScalar, OtherOptions, MatIndex>>&) = delete;
+
   template <int OtherOptions>
   inline Ref(SparseMatrix<MatScalar, OtherOptions, MatIndex>& expr) {
     EIGEN_STATIC_ASSERT(
@@ -160,7 +162,10 @@ class Ref<SparseMatrixType, Options>
   }
 
   template <typename Derived>
-  inline Ref(const SparseCompressedBase<Derived>& expr)
+  inline Ref(
+      const SparseCompressedBase<Derived>& expr,
+      std::enable_if_t<bool(internal::is_lvalue<Derived>::value&& Traits::template match<Derived>::MatchAtCompileTime),
+                       Derived>* = nullptr)
 #else
   /** Implicit constructor from any sparse expression (2D matrix or 1D vector) */
   template <typename Derived>
