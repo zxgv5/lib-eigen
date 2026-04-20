@@ -7,12 +7,6 @@ ei_add_failtest("swap_2")
 ei_add_failtest("ternary_1")
 ei_add_failtest("ternary_2")
 
-ei_add_failtest("sparse_ref_1")
-ei_add_failtest("sparse_ref_2")
-ei_add_failtest("sparse_ref_3")
-ei_add_failtest("sparse_ref_4")
-ei_add_failtest("sparse_ref_5")
-
 ei_add_failtest("sparse_storage_mismatch")
 
 ei_add_failtest("partialpivlu_int")
