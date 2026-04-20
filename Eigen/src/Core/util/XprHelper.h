@@ -782,6 +782,9 @@ struct is_lvalue {
   enum { value = (!bool(is_const<ExpressionType>::value)) && bool(traits<ExpressionType>::Flags & LvalueBit) };
 };
 
+template <typename ExpressionType, typename ReturnType = void>
+using enable_if_lvalue_t = std::enable_if_t<is_lvalue<ExpressionType>::value, ReturnType>;
+
 template <typename T>
 struct is_diagonal {
   enum { ret = false };

@@ -71,11 +71,14 @@ class TriangularBase : public EigenBase<Derived> {
   }
 
   EIGEN_DEVICE_FUNC inline Scalar coeff(Index row, Index col) const { return derived().coeff(row, col); }
-  EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index row, Index col) { return derived().coeffRef(row, col); }
+  template <typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
+  EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index row, Index col) {
+    return derived().coeffRef(row, col);
+  }
 
   /** \see MatrixBase::copyCoeff(row,col)
    */
-  template <typename Other>
+  template <typename Other, typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE void copyCoeff(Index row, Index col, Other& other) {
     derived().coeffRef(row, col) = other.coeff(row, col);
   }
@@ -84,6 +87,7 @@ class TriangularBase : public EigenBase<Derived> {
     check_coordinates(row, col);
     return coeff(row, col);
   }
+  template <typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& operator()(Index row, Index col) {
     check_coordinates(row, col);
     return coeffRef(row, col);
@@ -91,7 +95,10 @@ class TriangularBase : public EigenBase<Derived> {
 
 #ifdef EIGEN_MULTIDIMENSIONAL_SUBSCRIPT
   EIGEN_DEVICE_FUNC inline Scalar operator[](Index row, Index col) const { return operator()(row, col); }
-  EIGEN_DEVICE_FUNC inline Scalar& operator[](Index row, Index col) { return operator()(row, col); }
+  template <typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
+  EIGEN_DEVICE_FUNC inline Scalar& operator[](Index row, Index col) {
+    return operator()(row, col);
+  }
 #endif
 
 #ifndef EIGEN_PARSED_BY_DOXYGEN
@@ -371,8 +378,8 @@ class TriangularViewImpl<MatrixType_, Mode_, Dense> : public TriangularBase<Tria
   /** \sa MatrixBase::coeffRef()
    * \warning the coordinates must fit into the referenced triangular part
    */
+  template <typename T = TriangularViewType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index row, Index col) {
-    EIGEN_STATIC_ASSERT_LVALUE(TriangularViewType);
     Base::check_coordinates_internal(row, col);
     return derived().nestedExpression().coeffRef(row, col);
   }

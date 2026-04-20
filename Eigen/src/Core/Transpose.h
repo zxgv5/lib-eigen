@@ -80,7 +80,10 @@ class Transpose : public TransposeImpl<MatrixType, typename internal::traits<Mat
   }
 
   /** \internal */
-  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE void resize(Index nrows, Index ncols) { m_matrix.resize(ncols, nrows); }
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
+  EIGEN_DEVICE_FUNC EIGEN_STRONG_INLINE void resize(Index nrows, Index ncols) {
+    m_matrix.resize(ncols, nrows);
+  }
 
  protected:
   typename internal::ref_selector<MatrixType>::non_const_type m_matrix;

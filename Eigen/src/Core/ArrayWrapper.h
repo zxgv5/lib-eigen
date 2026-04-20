@@ -82,10 +82,16 @@ class ArrayWrapper : public ArrayBase<ArrayWrapper<ExpressionType> > {
 
   /** Forwards the resizing request to the nested expression
    * \sa DenseBase::resize(Index)  */
-  EIGEN_DEVICE_FUNC void resize(Index newSize) { m_expression.resize(newSize); }
+  template <typename T = ExpressionType, typename = internal::enable_if_lvalue_t<T>>
+  EIGEN_DEVICE_FUNC void resize(Index newSize) {
+    m_expression.resize(newSize);
+  }
   /** Forwards the resizing request to the nested expression
    * \sa DenseBase::resize(Index,Index)*/
-  EIGEN_DEVICE_FUNC void resize(Index rows, Index cols) { m_expression.resize(rows, cols); }
+  template <typename T = ExpressionType, typename = internal::enable_if_lvalue_t<T>>
+  EIGEN_DEVICE_FUNC void resize(Index rows, Index cols) {
+    m_expression.resize(rows, cols);
+  }
 
  protected:
   NestedExpressionType m_expression;
@@ -152,10 +158,16 @@ class MatrixWrapper : public MatrixBase<MatrixWrapper<ExpressionType> > {
 
   /** Forwards the resizing request to the nested expression
    * \sa DenseBase::resize(Index)  */
-  EIGEN_DEVICE_FUNC void resize(Index newSize) { m_expression.resize(newSize); }
+  template <typename T = ExpressionType, typename = internal::enable_if_lvalue_t<T>>
+  EIGEN_DEVICE_FUNC void resize(Index newSize) {
+    m_expression.resize(newSize);
+  }
   /** Forwards the resizing request to the nested expression
    * \sa DenseBase::resize(Index,Index)*/
-  EIGEN_DEVICE_FUNC void resize(Index rows, Index cols) { m_expression.resize(rows, cols); }
+  template <typename T = ExpressionType, typename = internal::enable_if_lvalue_t<T>>
+  EIGEN_DEVICE_FUNC void resize(Index rows, Index cols) {
+    m_expression.resize(rows, cols);
+  }
 
  protected:
   NestedExpressionType m_expression;

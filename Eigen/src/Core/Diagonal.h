@@ -98,8 +98,8 @@ class Diagonal : public internal::dense_xpr_base<Diagonal<MatrixType, DiagIndex_
     return rows() > 0 ? &(m_matrix.coeffRef(rowOffset(), colOffset())) : nullptr;
   }
 
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index row, Index) {
-    EIGEN_STATIC_ASSERT_LVALUE(MatrixType)
     return m_matrix.coeffRef(row + rowOffset(), row + colOffset());
   }
 
@@ -111,8 +111,8 @@ class Diagonal : public internal::dense_xpr_base<Diagonal<MatrixType, DiagIndex_
     return m_matrix.coeff(row + rowOffset(), row + colOffset());
   }
 
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index idx) {
-    EIGEN_STATIC_ASSERT_LVALUE(MatrixType)
     return m_matrix.coeffRef(idx + rowOffset(), idx + colOffset());
   }
 

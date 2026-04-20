@@ -89,8 +89,8 @@ class SelfAdjointView : public TriangularBase<SelfAdjointView<MatrixType_, UpLo>
   /** \sa MatrixBase::coeffRef()
    * \warning the coordinates must fit into the referenced triangular part
    */
+  template <typename T = SelfAdjointView, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index row, Index col) {
-    EIGEN_STATIC_ASSERT_LVALUE(SelfAdjointView);
     Base::check_coordinates_internal(row, col);
     return m_matrix.coeffRef(row, col);
   }
@@ -136,7 +136,7 @@ class SelfAdjointView : public TriangularBase<SelfAdjointView<MatrixType_, UpLo>
    *
    * \sa rankUpdate(const MatrixBase<DerivedU>&, Scalar)
    */
-  template <typename DerivedU, typename DerivedV>
+  template <typename DerivedU, typename DerivedV, typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC SelfAdjointView& rankUpdate(const MatrixBase<DerivedU>& u, const MatrixBase<DerivedV>& v,
                                                 const Scalar& alpha = Scalar(1));
 
@@ -150,7 +150,7 @@ class SelfAdjointView : public TriangularBase<SelfAdjointView<MatrixType_, UpLo>
    *
    * \sa rankUpdate(const MatrixBase<DerivedU>&, const MatrixBase<DerivedV>&, Scalar)
    */
-  template <typename DerivedU>
+  template <typename DerivedU, typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC SelfAdjointView& rankUpdate(const MatrixBase<DerivedU>& u, const Scalar& alpha = Scalar(1));
 
   /** \returns an expression of a triangular view extracted from the current selfadjoint view of a given triangular part

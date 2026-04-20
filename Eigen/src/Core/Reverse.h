@@ -31,7 +31,8 @@ struct traits<Reverse<MatrixType, Direction> > : traits<MatrixType> {
     ColsAtCompileTime = MatrixType::ColsAtCompileTime,
     MaxRowsAtCompileTime = MatrixType::MaxRowsAtCompileTime,
     MaxColsAtCompileTime = MatrixType::MaxColsAtCompileTime,
-    Flags = MatrixTypeNested_::Flags & (RowMajorBit | LvalueBit)
+    FlagsLvalueBit = is_lvalue<MatrixType>::value ? LvalueBit : 0,
+    Flags = (MatrixTypeNested_::Flags & RowMajorBit) | FlagsLvalueBit
   };
 };
 

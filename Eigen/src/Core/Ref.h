@@ -287,7 +287,9 @@ class Ref : public RefBase<Ref<PlainObjectType, Options, StrideType> > {
   template <typename Derived>
   EIGEN_DEVICE_FUNC constexpr inline Ref(
       const DenseBase<Derived>& expr,
-      std::enable_if_t<bool(Traits::template match<Derived>::MatchAtCompileTime), Derived>* = 0)
+      std::enable_if_t<bool(Traits::template match<Derived>::MatchAtCompileTime&& internal::is_lvalue<Derived>::value &&
+                            !Derived::IsPlainObjectBase),
+                       Derived>* = 0)
 #else
   /** Implicit constructor from any dense expression */
   template <typename Derived>
@@ -329,7 +331,9 @@ class Ref<const TPlainObjectType, Options, StrideType>
   template <typename Derived>
   EIGEN_DEVICE_FUNC constexpr inline Ref(
       const DenseBase<Derived>& expr,
-      std::enable_if_t<bool(Traits::template match<Derived>::ScalarTypeMatch), Derived>* = 0) {
+      std::enable_if_t<bool(Traits::template match<Derived>::ScalarTypeMatch &&
+                            (Traits::template match<Derived>::type::value || may_map_m_object_successfully)),
+                       Derived>* = 0) {
     //      std::cout << match_helper<Derived>::HasDirectAccess << "," << match_helper<Derived>::OuterStrideMatch << ","
     //      << match_helper<Derived>::InnerStrideMatch << "\n"; std::cout << int(StrideType::OuterStrideAtCompileTime)
     //      << " - " << int(Derived::OuterStrideAtCompileTime) << "\n"; std::cout <<

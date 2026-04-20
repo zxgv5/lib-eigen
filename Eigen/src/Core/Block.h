@@ -223,8 +223,8 @@ class BlockImpl_dense : public internal::dense_xpr_base<Block<XprType, BlockRows
   EIGEN_DEVICE_FUNC constexpr Index rows() const { return m_blockRows.value(); }
   EIGEN_DEVICE_FUNC constexpr Index cols() const { return m_blockCols.value(); }
 
+  template <typename T = XprType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index rowId, Index colId) {
-    EIGEN_STATIC_ASSERT_LVALUE(XprType)
     return m_xpr.coeffRef(rowId + m_startRow.value(), colId + m_startCol.value());
   }
 
@@ -236,8 +236,8 @@ class BlockImpl_dense : public internal::dense_xpr_base<Block<XprType, BlockRows
     return m_xpr.coeff(rowId + m_startRow.value(), colId + m_startCol.value());
   }
 
+  template <typename T = XprType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index index) {
-    EIGEN_STATIC_ASSERT_LVALUE(XprType)
     return m_xpr.coeffRef(m_startRow.value() + (RowsAtCompileTime == 1 ? 0 : index),
                           m_startCol.value() + (RowsAtCompileTime == 1 ? index : 0));
   }
