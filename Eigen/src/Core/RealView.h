@@ -227,6 +227,7 @@ class RealView : public internal::dense_xpr_base<RealView<Xpr>>::type {
   EIGEN_STATIC_ASSERT(NumTraits<typename Xpr::Scalar>::IsComplex, SCALAR MUST BE COMPLEX)
  public:
   using Scalar = typename ExpressionTraits::Scalar;
+  using ScalarWithConstIfNotLvalue = std::conditional_t<internal::is_lvalue<Xpr>::value, Scalar, const Scalar>;
   using Nested = RealView;
 
   EIGEN_DEVICE_FUNC explicit RealView(Xpr& xpr) : m_xpr(xpr) {}
@@ -235,21 +236,27 @@ class RealView : public internal::dense_xpr_base<RealView<Xpr>>::type {
   EIGEN_DEVICE_FUNC constexpr Index size() const noexcept { return 2 * m_xpr.size(); }
   EIGEN_DEVICE_FUNC constexpr Index innerStride() const noexcept { return m_xpr.innerStride(); }
   EIGEN_DEVICE_FUNC constexpr Index outerStride() const noexcept { return 2 * m_xpr.outerStride(); }
+  template <typename T = Xpr, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC void resize(Index rows, Index cols) {
     m_xpr.resize(Xpr::IsRowMajor ? rows : rows / 2, Xpr::IsRowMajor ? cols / 2 : cols);
   }
-  EIGEN_DEVICE_FUNC void resize(Index size) { m_xpr.resize(size / 2); }
-  EIGEN_DEVICE_FUNC Scalar* data() { return reinterpret_cast<Scalar*>(m_xpr.data()); }
+  template <typename T = Xpr, typename = internal::enable_if_lvalue_t<T>>
+  EIGEN_DEVICE_FUNC void resize(Index size) {
+    m_xpr.resize(size / 2);
+  }
+  EIGEN_DEVICE_FUNC ScalarWithConstIfNotLvalue* data() {
+    return reinterpret_cast<ScalarWithConstIfNotLvalue*>(m_xpr.data());
+  }
   EIGEN_DEVICE_FUNC const Scalar* data() const { return reinterpret_cast<const Scalar*>(m_xpr.data()); }
 
   EIGEN_DEVICE_FUNC RealView(const RealView&) = default;
 
-  EIGEN_DEVICE_FUNC RealView& operator=(const RealView& other);
+  EIGEN_DEVICE_FUNC RealView& operator=(typename internal::assignment_argument_if_lvalue<Xpr, RealView>::type other);
 
-  template <typename OtherDerived>
+  template <typename OtherDerived, typename T = Xpr, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC RealView& operator=(const RealView<OtherDerived>& other);
 
-  template <typename OtherDerived>
+  template <typename OtherDerived, typename T = Xpr, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC RealView& operator=(const DenseBase<OtherDerived>& other);
 
  protected:
@@ -258,20 +265,21 @@ class RealView : public internal::dense_xpr_base<RealView<Xpr>>::type {
 };
 
 template <typename Xpr>
-EIGEN_DEVICE_FUNC RealView<Xpr>& RealView<Xpr>::operator=(const RealView& other) {
-  internal::call_assignment(*this, other);
+EIGEN_DEVICE_FUNC RealView<Xpr>& RealView<Xpr>::operator=(
+    typename internal::assignment_argument_if_lvalue<Xpr, RealView>::type other) {
+  internal::call_assignment(*this, internal::assignment_argument_if_lvalue<Xpr, RealView>::forward(other));
   return *this;
 }
 
 template <typename Xpr>
-template <typename OtherDerived>
+template <typename OtherDerived, typename T, typename EnableIf>
 EIGEN_DEVICE_FUNC RealView<Xpr>& RealView<Xpr>::operator=(const RealView<OtherDerived>& other) {
   internal::call_assignment(*this, other);
   return *this;
 }
 
 template <typename Xpr>
-template <typename OtherDerived>
+template <typename OtherDerived, typename T, typename EnableIf>
 EIGEN_DEVICE_FUNC RealView<Xpr>& RealView<Xpr>::operator=(const DenseBase<OtherDerived>& other) {
   internal::call_assignment(*this, other.derived());
   return *this;

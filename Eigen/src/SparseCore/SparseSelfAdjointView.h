@@ -32,7 +32,12 @@ namespace Eigen {
 namespace internal {
 
 template <typename MatrixType, unsigned int Mode>
-struct traits<SparseSelfAdjointView<MatrixType, Mode> > : traits<MatrixType> {};
+struct traits<SparseSelfAdjointView<MatrixType, Mode>> : traits<MatrixType> {
+  enum {
+    FlagsLvalueBit = is_lvalue<MatrixType>::value ? LvalueBit : 0,
+    Flags = (traits<MatrixType>::Flags & ~LvalueBit) | FlagsLvalueBit
+  };
+};
 
 template <int SrcMode, int DstMode, bool NonHermitian, typename MatrixType, int DestOrder>
 void permute_symm_to_symm(
@@ -49,7 +54,8 @@ void permute_symm_to_fullsymm(
 }  // namespace internal
 
 template <typename MatrixType, unsigned int Mode_>
-class SparseSelfAdjointView : public EigenBase<SparseSelfAdjointView<MatrixType, Mode_> > {
+class SparseSelfAdjointView : public EigenBase<SparseSelfAdjointView<MatrixType, Mode_>>,
+                              internal::no_assignment_operator_if_not_lvalue<MatrixType> {
  public:
   enum {
     Mode = Mode_,
@@ -64,6 +70,7 @@ class SparseSelfAdjointView : public EigenBase<SparseSelfAdjointView<MatrixType,
   typedef Matrix<StorageIndex, Dynamic, 1> VectorI;
   typedef typename internal::ref_selector<MatrixType>::non_const_type MatrixTypeNested;
   typedef internal::remove_all_t<MatrixTypeNested> MatrixTypeNested_;
+  typedef internal::assignment_argument_if_lvalue<MatrixType, SparseSelfAdjointView> SameTypeAssignment;
   typedef SparseMatrix<Scalar, (MatrixTypeNested_::Flags & RowMajorBit) ? RowMajor : ColMajor, StorageIndex>
       PlainObject;
 
@@ -134,7 +141,7 @@ class SparseSelfAdjointView : public EigenBase<SparseSelfAdjointView<MatrixType,
    * To perform \f$ this = this + \alpha ( u^* u ) \f$ you can simply
    * call this function with u.adjoint().
    */
-  template <typename DerivedU>
+  template <typename DerivedU, typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   SparseSelfAdjointView& rankUpdate(const SparseMatrixBase<DerivedU>& u, const Scalar& alpha = Scalar(1));
 
   /** \returns an expression of P H P^-1 */
@@ -144,21 +151,22 @@ class SparseSelfAdjointView : public EigenBase<SparseSelfAdjointView<MatrixType,
     return SparseSymmetricPermutationProduct<MatrixTypeNested_, Mode>(m_matrix, perm);
   }
 
-  template <typename SrcMatrixType, int SrcMode>
+  template <typename SrcMatrixType, int SrcMode, typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   SparseSelfAdjointView& operator=(const SparseSymmetricPermutationProduct<SrcMatrixType, SrcMode>& permutedMatrix) {
     internal::call_assignment_no_alias_no_transpose(*this, permutedMatrix);
     return *this;
   }
 
-  SparseSelfAdjointView& operator=(const SparseSelfAdjointView& src) {
+  SparseSelfAdjointView& operator=(typename SameTypeAssignment::type src) {
     PermutationMatrix<Dynamic, Dynamic, StorageIndex> pnull;
-    return *this = src.twistedBy(pnull);
+    return *this = SameTypeAssignment::forward(src).twistedBy(pnull);
   }
 
   // Since we override the copy-assignment operator, we need to explicitly redeclare the copy-constructor
   EIGEN_DEFAULT_COPY_CONSTRUCTOR(SparseSelfAdjointView)
 
-  template <typename SrcMatrixType, unsigned int SrcMode>
+  template <typename SrcMatrixType, unsigned int SrcMode, typename T = MatrixType,
+            typename = internal::enable_if_lvalue_t<T>>
   SparseSelfAdjointView& operator=(const SparseSelfAdjointView<SrcMatrixType, SrcMode>& src) {
     PermutationMatrix<Dynamic, Dynamic, StorageIndex> pnull;
     return *this = src.twistedBy(pnull);
@@ -202,7 +210,7 @@ SparseMatrixBase<Derived>::selfadjointView() {
  ***************************************************************************/
 
 template <typename MatrixType, unsigned int Mode>
-template <typename DerivedU>
+template <typename DerivedU, typename T, typename EnableIf>
 SparseSelfAdjointView<MatrixType, Mode>& SparseSelfAdjointView<MatrixType, Mode>::rankUpdate(
     const SparseMatrixBase<DerivedU>& u, const Scalar& alpha) {
   SparseMatrix<Scalar, (MatrixType::Flags & RowMajorBit) ? RowMajor : ColMajor> tmp = u * u.adjoint();
@@ -221,7 +229,7 @@ namespace internal {
 //      such that Transpose<SelfAdjointView<.,.> > is valid. (currently TriangularBase::transpose() is overloaded to
 //      make it work)
 template <typename MatrixType, unsigned int Mode>
-struct evaluator_traits<SparseSelfAdjointView<MatrixType, Mode> > {
+struct evaluator_traits<SparseSelfAdjointView<MatrixType, Mode>> {
   typedef typename storage_kind_to_evaluator_kind<typename MatrixType::StorageKind>::Kind Kind;
   typedef SparseSelfAdjointShape Shape;
 };
@@ -338,7 +346,7 @@ inline void sparse_selfadjoint_time_dense_product(const SparseLhsType& lhs, cons
 template <typename LhsView, typename Rhs, int ProductType>
 struct generic_product_impl<LhsView, Rhs, SparseSelfAdjointShape, DenseShape, ProductType>
     : generic_product_impl_base<LhsView, Rhs,
-                                generic_product_impl<LhsView, Rhs, SparseSelfAdjointShape, DenseShape, ProductType> > {
+                                generic_product_impl<LhsView, Rhs, SparseSelfAdjointShape, DenseShape, ProductType>> {
   template <typename Dest>
   static void scaleAndAddTo(Dest& dst, const LhsView& lhsView, const Rhs& rhs, const typename Dest::Scalar& alpha) {
     typedef typename LhsView::MatrixTypeNested_ Lhs;
@@ -354,7 +362,7 @@ struct generic_product_impl<LhsView, Rhs, SparseSelfAdjointShape, DenseShape, Pr
 template <typename Lhs, typename RhsView, int ProductType>
 struct generic_product_impl<Lhs, RhsView, DenseShape, SparseSelfAdjointShape, ProductType>
     : generic_product_impl_base<Lhs, RhsView,
-                                generic_product_impl<Lhs, RhsView, DenseShape, SparseSelfAdjointShape, ProductType> > {
+                                generic_product_impl<Lhs, RhsView, DenseShape, SparseSelfAdjointShape, ProductType>> {
   template <typename Dest>
   static void scaleAndAddTo(Dest& dst, const Lhs& lhs, const RhsView& rhsView, const typename Dest::Scalar& alpha) {
     typedef typename RhsView::MatrixTypeNested_ Rhs;
@@ -559,12 +567,14 @@ void permute_symm_to_symm(const MatrixType& mat,
 namespace internal {
 
 template <typename MatrixType, int Mode>
-struct traits<SparseSymmetricPermutationProduct<MatrixType, Mode> > : traits<MatrixType> {};
+struct traits<SparseSymmetricPermutationProduct<MatrixType, Mode>> : traits<MatrixType> {
+  enum { Flags = traits<MatrixType>::Flags & ~LvalueBit };
+};
 
 }  // namespace internal
 
 template <typename MatrixType, int Mode>
-class SparseSymmetricPermutationProduct : public EigenBase<SparseSymmetricPermutationProduct<MatrixType, Mode> > {
+class SparseSymmetricPermutationProduct : public EigenBase<SparseSymmetricPermutationProduct<MatrixType, Mode>> {
  public:
   typedef typename MatrixType::Scalar Scalar;
   typedef typename MatrixType::StorageIndex StorageIndex;

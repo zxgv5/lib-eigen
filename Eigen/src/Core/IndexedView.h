@@ -128,7 +128,7 @@ class IndexedView
       (internal::traits<IndexedView<XprType, RowIndices, ColIndices>>::Flags & DirectAccessBit) != 0>
       Base;
   EIGEN_GENERIC_PUBLIC_INTERFACE(IndexedView)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(IndexedView)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(IndexedView, XprType)
 
   template <typename T0, typename T1>
   IndexedView(XprType& xpr, const T0& rowIndices, const T1& colIndices) : Base(xpr, rowIndices, colIndices) {}
@@ -145,7 +145,7 @@ class IndexedViewImpl : public internal::generic_xpr_base<IndexedView<XprType, R
   typedef internal::remove_all_t<XprType> NestedExpression;
   typedef typename XprType::Scalar Scalar;
 
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(IndexedViewImpl)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(IndexedViewImpl, XprType)
 
   template <typename T0, typename T1>
   IndexedViewImpl(XprType& xpr, const T0& rowIndices, const T1& colIndices)
@@ -169,6 +169,7 @@ class IndexedViewImpl : public internal::generic_xpr_base<IndexedView<XprType, R
   /** \returns a const reference to the object storing/generating the column indices */
   const ColIndices& colIndices() const { return m_colIndices; }
 
+  template <typename T = XprType, typename = internal::enable_if_lvalue_t<T>>
   constexpr Scalar& coeffRef(Index rowId, Index colId) {
     return nestedExpression().coeffRef(m_rowIndices[rowId], m_colIndices[colId]);
   }
@@ -191,7 +192,7 @@ class IndexedViewImpl<XprType, RowIndices, ColIndices, StorageKind, true>
                                          typename internal::traits<XprType>::StorageKind, false>;
   using Derived = IndexedView<XprType, RowIndices, ColIndices>;
 
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(IndexedViewImpl)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(IndexedViewImpl, XprType)
 
   template <typename T0, typename T1>
   IndexedViewImpl(XprType& xpr, const T0& rowIndices, const T1& colIndices) : Base(xpr, rowIndices, colIndices) {}
@@ -213,6 +214,7 @@ class IndexedViewImpl<XprType, RowIndices, ColIndices, StorageKind, true>
 
   Index outerIncrement() const { return traits<Derived>::IsRowMajor ? rowIncrement() : colIncrement(); }
 
+  template <typename T = XprType, typename = internal::enable_if_lvalue_t<T>>
   std::decay_t<typename XprType::Scalar>* data() {
     Index row_offset = this->rowIndices()[0] * this->nestedExpression().rowStride();
     Index col_offset = this->colIndices()[0] * this->nestedExpression().colStride();
@@ -273,14 +275,15 @@ struct unary_evaluator<IndexedView<ArgType, RowIndices, ColIndices>, IndexBased>
     return m_argImpl.coeff(m_xpr.rowIndices()[row], m_xpr.colIndices()[col]);
   }
 
+  template <typename T = XprType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC constexpr EIGEN_STRONG_INLINE Scalar& coeffRef(Index row, Index col) {
     eigen_assert(m_xpr.rowIndices()[row] >= 0 && m_xpr.rowIndices()[row] < m_xpr.nestedExpression().rows() &&
                  m_xpr.colIndices()[col] >= 0 && m_xpr.colIndices()[col] < m_xpr.nestedExpression().cols());
     return m_argImpl.coeffRef(m_xpr.rowIndices()[row], m_xpr.colIndices()[col]);
   }
 
+  template <typename T = XprType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC constexpr EIGEN_STRONG_INLINE Scalar& coeffRef(Index index) {
-    EIGEN_STATIC_ASSERT_LVALUE(XprType)
     Index row = XprType::RowsAtCompileTime == 1 ? 0 : index;
     Index col = XprType::RowsAtCompileTime == 1 ? index : 0;
     eigen_assert(m_xpr.rowIndices()[row] >= 0 && m_xpr.rowIndices()[row] < m_xpr.nestedExpression().rows() &&

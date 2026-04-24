@@ -115,7 +115,7 @@ class Block
   // typedef typename Impl::Base Base;
   typedef Impl Base;
   EIGEN_GENERIC_PUBLIC_INTERFACE(Block)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(Block)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(Block, XprType)
 
   typedef internal::remove_all_t<XprType> NestedExpression;
 
@@ -174,7 +174,7 @@ class BlockImpl<XprType, BlockRows, BlockCols, InnerPanel, Dense>
 
  public:
   typedef Impl Base;
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(BlockImpl)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(BlockImpl, XprType)
   EIGEN_DEVICE_FUNC constexpr EIGEN_STRONG_INLINE BlockImpl(XprType& xpr, Index i) : Impl(xpr, i) {}
   EIGEN_DEVICE_FUNC constexpr EIGEN_STRONG_INLINE BlockImpl(XprType& xpr, Index startRow, Index startCol)
       : Impl(xpr, startRow, startCol) {}
@@ -194,7 +194,7 @@ class BlockImpl_dense : public internal::dense_xpr_base<Block<XprType, BlockRows
  public:
   typedef typename internal::dense_xpr_base<BlockType>::type Base;
   EIGEN_DENSE_PUBLIC_INTERFACE(BlockType)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(BlockImpl_dense)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(BlockImpl_dense, XprType)
 
   /** Column or Row constructor
    */
@@ -223,8 +223,8 @@ class BlockImpl_dense : public internal::dense_xpr_base<Block<XprType, BlockRows
   EIGEN_DEVICE_FUNC constexpr Index rows() const { return m_blockRows.value(); }
   EIGEN_DEVICE_FUNC constexpr Index cols() const { return m_blockCols.value(); }
 
+  template <typename T = XprType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index rowId, Index colId) {
-    EIGEN_STATIC_ASSERT_LVALUE(XprType)
     return m_xpr.coeffRef(rowId + m_startRow.value(), colId + m_startCol.value());
   }
 
@@ -236,8 +236,8 @@ class BlockImpl_dense : public internal::dense_xpr_base<Block<XprType, BlockRows
     return m_xpr.coeff(rowId + m_startRow.value(), colId + m_startCol.value());
   }
 
+  template <typename T = XprType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index index) {
-    EIGEN_STATIC_ASSERT_LVALUE(XprType)
     return m_xpr.coeffRef(m_startRow.value() + (RowsAtCompileTime == 1 ? 0 : index),
                           m_startCol.value() + (RowsAtCompileTime == 1 ? index : 0));
   }
@@ -320,7 +320,7 @@ class BlockImpl_dense<XprType, BlockRows, BlockCols, InnerPanel, true>
  public:
   typedef MapBase<BlockType> Base;
   EIGEN_DENSE_PUBLIC_INTERFACE(BlockType)
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(BlockImpl_dense)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(BlockImpl_dense, XprType)
 
   /** Column or Row constructor
    */

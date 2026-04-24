@@ -79,7 +79,10 @@ class SparseCompressedBase : public SparseMatrixBase<Derived> {
   /** \returns a non-const pointer to the array of values.
    * This function is aimed at interoperability with other libraries.
    * \sa innerIndexPtr(), outerIndexPtr() */
-  inline Scalar* valuePtr() { return derived().valuePtr(); }
+  template <typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
+  inline Scalar* valuePtr() {
+    return derived().const_cast_derived().valuePtr();
+  }
 
   /** \returns a const pointer to the array of inner indices.
    * This function is aimed at interoperability with other libraries.
@@ -88,7 +91,10 @@ class SparseCompressedBase : public SparseMatrixBase<Derived> {
   /** \returns a non-const pointer to the array of inner indices.
    * This function is aimed at interoperability with other libraries.
    * \sa valuePtr(), outerIndexPtr() */
-  inline StorageIndex* innerIndexPtr() { return derived().innerIndexPtr(); }
+  template <typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* innerIndexPtr() {
+    return derived().const_cast_derived().innerIndexPtr();
+  }
 
   /** \returns a const pointer to the array of the starting positions of the inner vectors.
    * This function is aimed at interoperability with other libraries.
@@ -99,7 +105,10 @@ class SparseCompressedBase : public SparseMatrixBase<Derived> {
    * This function is aimed at interoperability with other libraries.
    * \warning it returns the null pointer 0 for SparseVector
    * \sa valuePtr(), innerIndexPtr() */
-  inline StorageIndex* outerIndexPtr() { return derived().outerIndexPtr(); }
+  template <typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* outerIndexPtr() {
+    return derived().const_cast_derived().outerIndexPtr();
+  }
 
   /** \returns a const pointer to the array of the number of non zeros of the inner vectors.
    * This function is aimed at interoperability with other libraries.
@@ -108,7 +117,10 @@ class SparseCompressedBase : public SparseMatrixBase<Derived> {
   /** \returns a non-const pointer to the array of the number of non zeros of the inner vectors.
    * This function is aimed at interoperability with other libraries.
    * \warning it returns the null pointer 0 in compressed mode */
-  inline StorageIndex* innerNonZeroPtr() { return derived().innerNonZeroPtr(); }
+  template <typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* innerNonZeroPtr() {
+    return derived().const_cast_derived().innerNonZeroPtr();
+  }
 
   /** \returns whether \c *this is in compressed form. */
   inline bool isCompressed() const { return innerNonZeroPtr() == 0; }
@@ -142,6 +154,7 @@ class SparseCompressedBase : public SparseMatrixBase<Derived> {
    * \include SparseMatrix_coeffs.out
    *
    * \sa valuePtr(), isCompressed() */
+  template <typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
   Map<Array<Scalar, Dynamic, 1>> coeffs() {
     eigen_assert(isCompressed());
     const Index start = coeffsStart();
@@ -151,7 +164,7 @@ class SparseCompressedBase : public SparseMatrixBase<Derived> {
 
   /** sorts the inner vectors in the range [begin,end) with respect to `Comp`
    * \sa innerIndicesAreSorted() */
-  template <class Comp = std::less<>>
+  template <class Comp = std::less<>, typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
   inline void sortInnerIndices(Index begin, Index end) {
     eigen_assert(begin >= 0 && end <= derived().outerSize() && end >= begin);
     internal::inner_sort_impl<Derived, Comp, IsVectorAtCompileTime>::run(*this, begin, end);
@@ -167,7 +180,7 @@ class SparseCompressedBase : public SparseMatrixBase<Derived> {
 
   /** sorts the inner vectors in the range [0,outerSize) with respect to `Comp`
    * \sa innerIndicesAreSorted() */
-  template <class Comp = std::less<>>
+  template <class Comp = std::less<>, typename T = Derived, typename = internal::enable_if_lvalue_t<T>>
   inline void sortInnerIndices() {
     Index begin = 0;
     Index end = derived().outerSize();

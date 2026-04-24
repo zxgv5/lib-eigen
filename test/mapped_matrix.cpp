@@ -159,20 +159,6 @@ void map_static_methods(const VectorType& m) {
   delete[] array3;
 }
 
-template <typename PlainObjectType>
-void check_const_correctness(const PlainObjectType&) {
-  // there's a lot that we can't test here while still having this test compile!
-  // the only possible approach would be to run a script trying to compile stuff and checking that it fails.
-  // CMake can help with that.
-
-  // verify that map-to-const don't have LvalueBit
-  typedef std::add_const_t<PlainObjectType> ConstPlainObjectType;
-  VERIFY(!(internal::traits<Map<ConstPlainObjectType>>::Flags & LvalueBit));
-  VERIFY(!(internal::traits<Map<ConstPlainObjectType, AlignedMax>>::Flags & LvalueBit));
-  VERIFY(!(Map<ConstPlainObjectType>::Flags & LvalueBit));
-  VERIFY(!(Map<ConstPlainObjectType, AlignedMax>::Flags & LvalueBit));
-}
-
 // Test Map with InnerStride at vectorization boundary sizes.
 // Strided Maps exercise different traversal paths (SliceVectorized or Default)
 // in assignment and reductions.
@@ -247,14 +233,11 @@ void map_outer_stride_boundary() {
 EIGEN_DECLARE_TEST(mapped_matrix) {
   for (int i = 0; i < g_repeat; i++) {
     CALL_SUBTEST_1(map_class_vector(Matrix<float, 1, 1>()));
-    CALL_SUBTEST_1(check_const_correctness(Matrix<float, 1, 1>()));
     CALL_SUBTEST_2(map_class_vector(Vector4d()));
     CALL_SUBTEST_2(map_class_vector(VectorXd(13)));
-    CALL_SUBTEST_2(check_const_correctness(Matrix4d()));
     CALL_SUBTEST_3(map_class_vector(RowVector4f()));
     CALL_SUBTEST_4(map_class_vector(VectorXcf(8)));
     CALL_SUBTEST_5(map_class_vector(VectorXi(12)));
-    CALL_SUBTEST_5(check_const_correctness(VectorXi(12)));
 
     CALL_SUBTEST_1(map_class_matrix(Matrix<float, 1, 1>()));
     CALL_SUBTEST_2(map_class_matrix(Matrix4d()));

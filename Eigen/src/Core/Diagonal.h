@@ -37,7 +37,7 @@ namespace Eigen {
 
 namespace internal {
 template <typename MatrixType, int DiagIndex>
-struct traits<Diagonal<MatrixType, DiagIndex> > : traits<MatrixType> {
+struct traits<Diagonal<MatrixType, DiagIndex>> : traits<MatrixType> {
   typedef typename ref_selector<MatrixType>::type MatrixTypeNested;
   typedef std::remove_reference_t<MatrixTypeNested> MatrixTypeNested_;
   typedef typename MatrixType::StorageKind StorageKind;
@@ -65,7 +65,7 @@ struct traits<Diagonal<MatrixType, DiagIndex> > : traits<MatrixType> {
 }  // namespace internal
 
 template <typename MatrixType, int DiagIndex_>
-class Diagonal : public internal::dense_xpr_base<Diagonal<MatrixType, DiagIndex_> >::type {
+class Diagonal : public internal::dense_xpr_base<Diagonal<MatrixType, DiagIndex_>>::type {
  public:
   enum { DiagIndex = DiagIndex_ };
   typedef typename internal::dense_xpr_base<Diagonal>::type Base;
@@ -76,7 +76,7 @@ class Diagonal : public internal::dense_xpr_base<Diagonal<MatrixType, DiagIndex_
     eigen_assert(a_index <= m_matrix.cols() && -a_index <= m_matrix.rows());
   }
 
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(Diagonal)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(Diagonal, MatrixType)
 
   EIGEN_DEVICE_FUNC constexpr inline Index rows() const {
     return m_index.value() < 0 ? numext::mini<Index>(m_matrix.cols(), m_matrix.rows() + m_index.value())
@@ -98,8 +98,8 @@ class Diagonal : public internal::dense_xpr_base<Diagonal<MatrixType, DiagIndex_
     return rows() > 0 ? &(m_matrix.coeffRef(rowOffset(), colOffset())) : nullptr;
   }
 
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index row, Index) {
-    EIGEN_STATIC_ASSERT_LVALUE(MatrixType)
     return m_matrix.coeffRef(row + rowOffset(), row + colOffset());
   }
 
@@ -111,8 +111,8 @@ class Diagonal : public internal::dense_xpr_base<Diagonal<MatrixType, DiagIndex_
     return m_matrix.coeff(row + rowOffset(), row + colOffset());
   }
 
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
   EIGEN_DEVICE_FUNC inline Scalar& coeffRef(Index idx) {
-    EIGEN_STATIC_ASSERT_LVALUE(MatrixType)
     return m_matrix.coeffRef(idx + rowOffset(), idx + colOffset());
   }
 

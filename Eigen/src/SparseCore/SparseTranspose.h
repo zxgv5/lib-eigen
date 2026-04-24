@@ -35,10 +35,22 @@ class SparseTransposeImpl<MatrixType, CompressedAccessBit> : public SparseCompre
   inline const StorageIndex* outerIndexPtr() const { return derived().nestedExpression().outerIndexPtr(); }
   inline const StorageIndex* innerNonZeroPtr() const { return derived().nestedExpression().innerNonZeroPtr(); }
 
-  inline Scalar* valuePtr() { return derived().nestedExpression().valuePtr(); }
-  inline StorageIndex* innerIndexPtr() { return derived().nestedExpression().innerIndexPtr(); }
-  inline StorageIndex* outerIndexPtr() { return derived().nestedExpression().outerIndexPtr(); }
-  inline StorageIndex* innerNonZeroPtr() { return derived().nestedExpression().innerNonZeroPtr(); }
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
+  inline Scalar* valuePtr() {
+    return derived().nestedExpression().const_cast_derived().valuePtr();
+  }
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* innerIndexPtr() {
+    return derived().nestedExpression().const_cast_derived().innerIndexPtr();
+  }
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* outerIndexPtr() {
+    return derived().nestedExpression().const_cast_derived().outerIndexPtr();
+  }
+  template <typename T = MatrixType, typename = internal::enable_if_lvalue_t<T>>
+  inline StorageIndex* innerNonZeroPtr() {
+    return derived().nestedExpression().const_cast_derived().innerNonZeroPtr();
+  }
 };
 }  // namespace internal
 

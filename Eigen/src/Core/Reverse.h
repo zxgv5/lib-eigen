@@ -31,7 +31,8 @@ struct traits<Reverse<MatrixType, Direction> > : traits<MatrixType> {
     ColsAtCompileTime = MatrixType::ColsAtCompileTime,
     MaxRowsAtCompileTime = MatrixType::MaxRowsAtCompileTime,
     MaxColsAtCompileTime = MatrixType::MaxColsAtCompileTime,
-    Flags = MatrixTypeNested_::Flags & (RowMajorBit | LvalueBit)
+    FlagsLvalueBit = is_lvalue<MatrixType>::value ? LvalueBit : 0,
+    Flags = (MatrixTypeNested_::Flags & RowMajorBit) | FlagsLvalueBit
   };
 };
 
@@ -85,7 +86,7 @@ class Reverse : public internal::dense_xpr_base<Reverse<MatrixType, Direction> >
  public:
   EIGEN_DEVICE_FUNC constexpr explicit inline Reverse(const MatrixType& matrix) : m_matrix(matrix) {}
 
-  EIGEN_INHERIT_ASSIGNMENT_OPERATORS(Reverse)
+  EIGEN_INHERIT_LVALUE_ASSIGNMENT_OPERATORS(Reverse, MatrixType)
 
   EIGEN_DEVICE_FUNC constexpr Index rows() const noexcept { return m_matrix.rows(); }
   EIGEN_DEVICE_FUNC constexpr Index cols() const noexcept { return m_matrix.cols(); }

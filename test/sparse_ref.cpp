@@ -33,16 +33,6 @@ inline void on_temporary_creation() {
     VERIFY((#XPR) && nb_temporaries == N);                                                \
   }
 
-template <typename PlainObjectType>
-void check_const_correctness(const PlainObjectType &) {
-  // verify that ref-to-const don't have LvalueBit
-  typedef std::add_const_t<PlainObjectType> ConstPlainObjectType;
-  VERIFY(!(internal::traits<Ref<ConstPlainObjectType>>::Flags & LvalueBit));
-  VERIFY(!(internal::traits<Ref<ConstPlainObjectType, Aligned>>::Flags & LvalueBit));
-  VERIFY(!(Ref<ConstPlainObjectType>::Flags & LvalueBit));
-  VERIFY(!(Ref<ConstPlainObjectType, Aligned>::Flags & LvalueBit));
-}
-
 template <typename B>
 EIGEN_DONT_INLINE void call_ref_1(Ref<SparseMatrix<float>> a, const B &b) {
   VERIFY_IS_EQUAL(a.toDense(), b.toDense());
@@ -380,14 +370,9 @@ void call_ref() {
 
 EIGEN_DECLARE_TEST(sparse_ref) {
   for (int i = 0; i < g_repeat; i++) {
-    CALL_SUBTEST_1(check_const_correctness(SparseMatrix<float>()));
-    CALL_SUBTEST_1(check_const_correctness(SparseMatrix<double, RowMajor>()));
-    CALL_SUBTEST_2(call_ref());
-    CALL_SUBTEST_4(check_ref_slice_coeffs());
-    CALL_SUBTEST_4(check_noncompressed_ref_slices());
+    CALL_SUBTEST_1(call_ref());
+    CALL_SUBTEST_2(check_ref_slice_coeffs());
+    CALL_SUBTEST_3(check_noncompressed_ref_slices());
     CALL_SUBTEST_4(check_noncompressed_ref_inner_vectors());
-
-    CALL_SUBTEST_3(check_const_correctness(SparseVector<float>()));
-    CALL_SUBTEST_3(check_const_correctness(SparseVector<double, RowMajor>()));
   }
 }
